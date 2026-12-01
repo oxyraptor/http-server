@@ -5,16 +5,25 @@ use std::{
 };
 
 mod request;
+use request::HttpRequest;
 
 fn handle_connection(stream: &mut TcpStream) -> std::io::Result<()> {
     let mut reader = BufReader::new(stream);
     let http_request: Vec<String> = reader
         .lines()
-        .map(|result| result.expect("failed toread lines"))
+        .map(|result| result.expect("failed to read lines"))
         .take_while(|line| !line.is_empty())
         .collect();
 
-    println!("request header:\n{:#?}", http_request);
+    match HttpRequest::parse(http_request) {
+        Ok(request) => {
+            println!("parsed request:\n {:#?}", request);
+        }
+
+        Err(err) => {
+            eprintln!("Failed to parse request: {}", err);
+        }
+    }
 
     Ok(())
 }
