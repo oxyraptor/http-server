@@ -5,6 +5,8 @@ pub enum HttpStatus {
     Ok,
     NotFound,
     BadRequest,
+    InternalServerError,
+    MethodNotAllowed,
 }
 
 impl fmt::Display for HttpStatus {
@@ -13,6 +15,9 @@ impl fmt::Display for HttpStatus {
             HttpStatus::Ok => write!(f, "200 OK"),
             HttpStatus::NotFound => write!(f, "404 NOT FOUND"),
             HttpStatus::BadRequest => write!(f, "400 BAD REQUEST"),
+            HttpStatus::InternalServerError => write!(f, "500 Internal Server Error"),
+            HttpStatus::MethodNotAllowed => write!(f, "405 Method Not Allowed"),
+            
         }
     }
 }

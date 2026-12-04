@@ -2,22 +2,32 @@ use std::{
     fs,
     io::{BufRead, BufReader, Write},
     net::{TcpListener, TcpStream},
-    os::linux::raw::stat,
+    os::{linux::raw::stat, unix::thread},
     result,
+    time::Duration,
 };
 mod request;
 mod response;
+mod router;
 use request::HttpRequest;
 
-use crate::response::{HttpResponse, HttpStatus};
+use crate::{
+    request::HttpMethod,
+    response::{HttpResponse, HttpStatus},
+};
 
 fn handle_connection(stream: &mut TcpStream) -> std::io::Result<()> {
-    let mut reader = BufReader::new(&mut *stream);
-    let http_request: Vec<String> = reader
-        .lines()
-        .map(|result| result.expect("failed to read lines"))
-        .take_while(|line| !line.is_empty())
-        .collect();
+    let mut http_request = Vec::new();
+    {
+        let reader = BufReader::new(&mut *stream);
+        for line in reader.lines() {
+            let line = line?;
+            if line.is_empty() {
+                break;
+            }
+            http_request.push(line);
+        }
+    }
 
     let response = match HttpRequest::parse(http_request) {
         Ok(req) => {
@@ -28,7 +38,7 @@ fn handle_connection(stream: &mut TcpStream) -> std::io::Result<()> {
 
             let body = fs::read_to_string(filename)?;
 
-            HttpResponse::new(status, "text/html; charset=uf-8", body)
+            HttpResponse::new(status, "text/html; charset=utf-8", body)
         }
 
         Err(err) => {
