@@ -2,18 +2,17 @@ use std::{
     fs,
     io::{BufRead, BufReader, Write},
     net::{TcpListener, TcpStream},
-    os::{linux::raw::stat, unix::thread},
-    result,
-    time::Duration,
 };
 mod request;
 mod response;
 mod router;
+mod thread_pool;
 use request::HttpRequest;
 
 use crate::{
     request::HttpMethod,
     response::{HttpResponse, HttpStatus},
+    thread_pool::ThreadPool,
 };
 
 fn handle_connection(stream: &mut TcpStream) -> std::io::Result<()> {
@@ -30,17 +29,7 @@ fn handle_connection(stream: &mut TcpStream) -> std::io::Result<()> {
     }
 
     let response = match HttpRequest::parse(http_request) {
-        Ok(req) => {
-            let (status, filename) = match req.path.as_str() {
-                "/" => (HttpStatus::Ok, "index.html"),
-                _ => (HttpStatus::NotFound, "404.html"),
-            };
-
-            let body = fs::read_to_string(filename)?;
-
-            HttpResponse::new(status, "text/html; charset=utf-8", body)
-        }
-
+        Ok(req) => router::router(&req),
         Err(err) => {
             eprintln!("Bad Request: {}", err);
             HttpResponse::new(
@@ -60,9 +49,21 @@ fn handle_connection(stream: &mut TcpStream) -> std::io::Result<()> {
 fn main() -> std::io::Result<()> {
     let listener = TcpListener::bind("127.0.0.1:7878")?;
 
+    let pool = ThreadPool::new(4);
+    println!("Listening on http://127.0.0.1:7878 with 4 workers...");
     for stream in listener.incoming() {
-        let mut stream = stream?;
-        handle_connection(&mut stream)?;
+        match stream {
+            Ok(mut stream) => {
+                pool.execute(move || {
+                    if let Err(e) = handle_connection(&mut stream) {
+                        eprintln!("Error handling connection: {}", e);
+                    }
+                });
+            }
+            Err(e) => {
+                eprintln!("Failed to accept incoming connection: {}", e);
+            }
+        }
     }
     Ok(())
 }
