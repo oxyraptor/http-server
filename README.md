@@ -15,3 +15,10 @@ this help us to get a vaild serizlized http response
 implemented routing that maps http methods pairs to httpresponse add 500 Internal Server error and optionally 405 Method not allowed to httpstatus 
 
 we implemethed this method so that no single client error crashes the whole server
+
+
+today i learn abt multi threading and understand nothing though docs helped a lot but ill spend next few days learning abt it 
+
+anyway toady i used AI for the first time in this journey to understand code and its implementation and im not sure how should i use AI in learning like i strictly command gemini not to give me the code snippet but insted gimme the ways to implenet it and docs to take reference and also some repos on how other ppl have implement that methods
+
+i will be experimenting eith AI in learning and maybe use it development for some bigger projects 
