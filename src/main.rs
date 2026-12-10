@@ -51,7 +51,7 @@ fn main() -> std::io::Result<()> {
 
     let pool = ThreadPool::new(4);
     println!("Listening on http://127.0.0.1:7878 with 4 workers...");
-    for stream in listener.incoming() {
+    for stream in listener.incoming().take(2) {
         match stream {
             Ok(mut stream) => {
                 pool.execute(move || {
@@ -65,5 +65,6 @@ fn main() -> std::io::Result<()> {
             }
         }
     }
+    println!("shutting dowm.");
     Ok(())
 }
